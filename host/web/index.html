@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>zigsniff · RF view</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header class="glass topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M2 22 Q8 4 12 18 T20 14 T30 10" fill="none" stroke="url(#g)" stroke-width="2.5" stroke-linecap="round"/><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs></svg>
+      <h1>zigsniff <span>RF view</span></h1>
+    </div>
+    <div class="tuned" aria-label="Tuned frequency">
+      <output id="r-center">----.-</output><small>MHz</small>
+      <span class="sep"></span>
+      <output id="r-span">—</output><small>span</small>
+    </div>
+    <div id="pill" class="pill" role="status" aria-live="polite"><span class="dot"></span><span id="pill-text">connecting…</span></div>
+  </header>
+
+  <main class="layout">
+    <section class="glass card scope" aria-labelledby="h-scope">
+      <div class="card-head">
+        <h2 id="h-scope">Spectrum &amp; waterfall</h2>
+        <div class="chips" role="group" aria-label="Overlays">
+          <label class="chip zb"><input type="checkbox" id="ov-zb" checked><span>Zigbee</span></label>
+          <label class="chip wifi"><input type="checkbox" id="ov-wifi" checked><span>Wi-Fi</span></label>
+          <label class="chip ble"><input type="checkbox" id="ov-ble"><span>BLE adv</span></label>
+          <label class="chip"><input type="checkbox" id="ov-peak" checked><span>Peak hold</span></label>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" id="b-pause" aria-pressed="false" title="Freeze display (space)">Pause</button>
+          <button class="btn ghost" id="b-snap" title="Save PNG">Snapshot</button>
+        </div>
+      </div>
+      <div class="plot" id="plot" tabindex="0" aria-label="Spectrum plot. Double-click or press arrow keys to tune.">
+        <canvas id="c-spec"></canvas>
+        <canvas id="c-wf"></canvas>
+        <canvas id="c-ov"></canvas>
+        <div id="tip" class="tip" hidden></div>
+      </div>
+      <div class="hint">Double-click to tune · ←/→ ±1 MHz, Shift ±10 · Space pause · The receiver only passes ≈10–30 MHz around the tuned frequency (the raised hump); bins outside it are attenuated, so center on a Zigbee channel to watch it.</div>
+
+      <div class="zb-meter-wrap">
+        <h3>Zigbee channel energy <small>(peak dB in each 2 MHz channel, bursts/s above noise)</small></h3>
+        <ol class="zb-meter" id="zb-meter" aria-label="Zigbee channel activity"></ol>
+      </div>
+    </section>
+
+    <aside class="glass card controls" aria-labelledby="h-ctl">
+      <h2 id="h-ctl">Receiver</h2>
+      <form id="f-rx" autocomplete="off">
+        <div class="field">
+          <label for="i-freq">Center frequency</label>
+          <div class="inline">
+            <input type="number" id="i-freq" min="1950" max="2850" step="1" value="2440" inputmode="numeric">
+            <span class="unit">MHz</span>
+          </div>
+          <input type="range" id="i-freq-r" min="1950" max="2850" step="1" value="2440" aria-label="Center frequency slider">
+          <div class="presets">
+            <button type="button" class="btn small" data-freq="2440">ISM 2440</button>
+            <select id="i-zbch" aria-label="Center on Zigbee channel">
+              <option value="">Zigbee ch…</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="i-prof">Sample rate · FFT</label>
+          <select id="i-prof"></select>
+        </div>
+
+        <fieldset class="field">
+          <legend>Detector</legend>
+          <div class="seg">
+            <input type="radio" name="det" id="d-peak" value="1" checked><label for="d-peak">Peak</label>
+            <input type="radio" name="det" id="d-mean" value="0"><label for="d-mean">Mean</label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <div class="row">
+            <label for="i-gain">Gain</label>
+            <label class="switch"><input type="checkbox" id="i-agc" role="switch" checked><span>AGC</span></label>
+          </div>
+          <input type="range" id="i-gain" min="0" max="100" step="1" value="40" disabled>
+          <output id="o-gain" class="mini">hardware AGC</output>
+        </div>
+
+        <div class="field">
+          <div class="row">
+            <label for="i-bw">Analog bandwidth</label>
+            <label class="switch"><input type="checkbox" id="i-bw-wide" role="switch" checked><span>Widest</span></label>
+          </div>
+          <input type="range" id="i-bw" min="12" max="54" step="1" value="54" disabled>
+          <output id="o-bw" class="mini">widest</output>
+        </div>
+      </form>
+
+      <h2>Display</h2>
+      <div class="field">
+        <label>Range (dB rel.)</label>
+        <div class="inline two">
+          <input type="number" id="i-dbmin" value="0" step="5" aria-label="Floor dB">
+          <input type="number" id="i-dbmax" value="120" step="5" aria-label="Ceiling dB">
+          <button type="button" class="btn small" id="b-auto">Auto</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="i-pal">Palette</label>
+        <select id="i-pal">
+          <option value="aurora">Aurora</option>
+          <option value="inferno">Inferno</option>
+          <option value="gray">Grayscale</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="i-avg">Trace smoothing</label>
+        <input type="range" id="i-avg" min="0" max="0.95" step="0.05" value="0">
+      </div>
+      <button type="button" class="btn ghost wide" id="b-clear">Clear peak hold</button>
+    </aside>
+
+    <section class="glass card iq" aria-labelledby="h-iq">
+      <div class="card-head">
+        <h2 id="h-iq">Raw I/Q burst</h2>
+        <div class="actions">
+          <select id="i-iqn" aria-label="Samples">
+            <option value="1024">1024</option><option value="4096" selected>4096</option><option value="16380">16380</option>
+          </select>
+          <select id="i-iqrate" aria-label="Capture rate"></select>
+          <label class="switch"><input type="checkbox" id="i-iqauto" role="switch"><span>Auto 2 s</span></label>
+          <button class="btn" id="b-iq">Capture</button>
+          <button class="btn ghost" id="b-iqsave" disabled title="Interleaved int8 I,Q (GNU Radio / inspectrum .cs8)">Save .cs8</button>
+        </div>
+      </div>
+      <div class="iq-grid">
+        <canvas id="c-time" aria-label="I and Q over time"></canvas>
+        <canvas id="c-const" aria-label="Constellation"></canvas>
+        <dl class="iq-stats" id="iq-stats"></dl>
+      </div>
+    </section>
+
+    <footer class="glass statusbar" aria-label="Receiver statistics">
+      <dl id="stats"></dl>
+      <span class="note">esp-sdr firmware (GPL-3.0) · levels are relative, uncalibrated · this mode may transmit during PHY calibration</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# ESP-IDF build output (zigsniff and esp-sdr) and generated config
+build/
+build-sdr/
+sdkconfig
+sdkconfig.old
+.cache/
+# Python
+__pycache__/
+# analysis output: derived from private household captures
+features.csv
