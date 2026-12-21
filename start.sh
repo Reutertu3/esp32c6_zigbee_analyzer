@@ -12,8 +12,9 @@ PID=logs/zigsniff.pid   # shared by logger and web bridge: only one may own the 
 IDF_PYTHON=${IDF_PYTHON:-$HOME/.espressif/tools/python/v6.2-beta1/venv/bin/python}
 HTTP_PORT=${HTTP_PORT:-8154}
 
-if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then
-    echo "already running (pid $(cat "$PID")); ./stop.sh first"; exit 1
+ours() { ps -o args= -p "$1" 2>/dev/null | grep -qE 'host/(zigsniff|sdrweb)\.py'; }   # PIDs get reused
+if [ -f "$PID" ] && ours "$(cat "$PID")"; then
+    echo "already running: $(ps -o args= -p "$(cat "$PID")") (pid $(cat "$PID")); ./stop.sh first"; exit 1
 fi
 
 # ensure_fw zigsniff|sdr PORT: flash the wanted firmware unless it is already running.
