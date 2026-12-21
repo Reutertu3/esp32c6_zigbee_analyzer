@@ -21,8 +21,9 @@ It also includes a raw RF spectrum/waterfall web UI built on [esp-sdr](https://g
 - **Features:** per-minute windows of cleartext metadata only (MAC/NWK frame types,
   per-device NWK source counts, sizes) joined with labels into a CSV, plus a quick
   home-vs-away separability check.
-- **Raw RF view:** spectrum, waterfall, Zigbee/Wi-Fi/BLE overlays, per-Zigbee-channel energy,
-  raw I/Q bursts with constellation and `.cs8` export.
+- **Raw RF view:** spectrum and waterfall with zoom/pan, peak/min hold and markers; Wi-Fi/Zigbee/BLE
+  channel-plan layers; per-channel activity table (level, floor, SNR, bursts/s, busy, 60 s history);
+  raw I/Q bursts with constellation and `.cs8` export. Design: [docs/rf-view-storyboard.md](docs/rf-view-storyboard.md).
 
 ![RF view with demo data](docs/rf-view-demo.png)
 *The UI with the built-in fake device (`python3 host/test_sdrweb.py --demo`): synthetic Zigbee bursts on channels 15/20/25.*
